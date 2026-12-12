@@ -1,4 +1,3 @@
-// Goose の sashimono-player をビルドするための設定。media.c は FFmpeg・libass・(gfx に静的に入っている) SDL3 を使う。
-c_sources = ["media.c"];
-c_libs = ["avformat", "avcodec", "swscale", "swresample", "avutil", "ass", "pthread", "m"];
+// Goose の sashimono-player をビルドするための設定。C のコードはない(FFmpeg、libass、PulseAudio は、
+// media.goose が共有ライブラリのまま呼ぶ。ffconst.goose は tools/gen-ffconst.c で作る)。
 output = "sashimono-player";

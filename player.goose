@@ -1,6 +1,6 @@
 // 指物プレーヤー: 動画と音楽のプレーヤー (Goose)
 //
-// 映像と音と字幕は media.c (FFmpeg + libass + SDL3 の音) が受け持ち、
+// 映像と音と字幕は media.goose (FFmpeg + libass + PulseAudio を、Goose から直接呼ぶ) が受け持ち、
 // ここは窓 (gfx)、操作 (ui)、再生リスト、ファイルの選択をする。
 //
 //   sashimono-player [ファイル ...]
@@ -16,26 +16,8 @@ import std;
 import os;
 import gfx;
 import ui;
+import media;
 
-extern fn sm_open(path: const u8&, info: i64&) -> i64;
-extern fn sm_close(h: i64);
-extern fn sm_error(dst: u8&, cap: i64) -> i64;
-extern fn sm_seek(h: i64, t: f64);
-extern fn sm_pause(h: i64);
-extern fn sm_play(h: i64);
-extern fn sm_set_volume(h: i64, v: f64);
-extern fn sm_clock(h: i64) -> f64;
-extern fn sm_state(h: i64) -> i32;
-extern fn sm_select_audio(h: i64, idx: i32);
-extern fn sm_tick(h: i64) -> i32;
-extern fn sm_frame_copy(h: i64, dst: u8&, cap: i64) -> i32;
-extern fn sm_cover_copy(h: i64, dst: u8&, cap: i64) -> i32;
-extern fn sm_sub_count(h: i64) -> i32;
-extern fn sm_sub_select(h: i64, idx: i32);
-extern fn sm_sub_load(h: i64, path: const u8&) -> i32;
-extern fn sm_sub_render(h: i64, w: i32, hh: i32, t: f64, dst: u8&, cap: i64) -> i32;
-extern fn sm_meta(h: i64, kind: i32, dst: u8&, cap: i64) -> i64;
-extern fn sm_track_label(h: i64, kind: i32, idx: i32, dst: u8&, cap: i64) -> i64;
 
 let FONT_PATH = "/usr/share/fonts/noto-cjk/NotoSansCJKjp-Regular.otf";
 
@@ -145,7 +127,7 @@ fn lang_label(out: u8[>..]&, label: const u8[:]) {
 fn track_text(out: u8[>..]&, h: i64, kind: i32, idx: i64) {
     var buf: u8[>..] = [];
     buf.resize(256, 0);
-    let n = sm_track_label(h, kind, idx as i32, buf[0], 256);
+    let n = sm_track_label(h, kind, idx as i32, buf[..]);
     lang_label(out, buf[..n]);
     if n == 0 { out.append("トラック"); format(out, idx + 1); }
 }
@@ -153,7 +135,7 @@ fn track_text(out: u8[>..]&, h: i64, kind: i32, idx: i64) {
 fn meta_text(h: i64, kind: i32, out: u8[>..]&) {
     var buf: u8[>..] = [];
     buf.resize(512, 0);
-    let n = sm_meta(h, kind, buf[0], 512);
+    let n = sm_meta(h, kind, buf[..]);
     out.append(buf[..n]);
 }
 
@@ -163,11 +145,11 @@ fn open_media(path: const u8[:], m: Media&, err: u8[>..]&) -> bool {
     cpath.append(path);
     cpath.push(0);
     var info: i64[16] = [0; 16];
-    let h = sm_open(cpath[0], info[0]);
+    let h = sm_open(cpath[..], info[..]);
     if h == 0 {
         var buf: u8[>..] = [];
         buf.resize(256, 0);
-        let n = sm_error(buf[0], 256);
+        let n = sm_error(buf[..]);
         err.append(buf[..n]);
         return false;
     }
@@ -189,7 +171,7 @@ fn open_media(path: const u8[:], m: Media&, err: u8[>..]&) -> bool {
             sp.append(ext);
             if file_exists(sp) {
                 sp.push(0);
-                let idx = sm_sub_load(h, sp[0]);
+                let idx = sm_sub_load(h, sp[..]);
                 if idx >= 0 { tried = 1; }
             }
         }
@@ -414,7 +396,7 @@ fn main() {
                 if m.has_cover {
                     var cbuf: u8[>..] = [];
                     cbuf.resize(m.cw * m.ch * 4, 0);
-                    if sm_cover_copy(m.h, cbuf[0], cbuf.len) == 1 {
+                    if sm_cover_copy(m.h, cbuf[..]) == 1 {
                         cover_tex = gfx::texture2d(m.cw, m.ch);
                         gfx::update_texture(cover_tex, cbuf);
                     }
@@ -494,7 +476,7 @@ fn main() {
         var dh = 0;
         if have_media {
             if sm_tick(m.h) == 1 && m.has_video && vtex.id != 0 {
-                if sm_frame_copy(m.h, frame[0], frame.len) == 1 { gfx::update_texture(vtex, frame); }
+                if sm_frame_copy(m.h, frame[..]) == 1 { gfx::update_texture(vtex, frame); }
             }
             idle += dt;
             last_clock = sm_clock(m.h);
@@ -516,7 +498,7 @@ fn main() {
                     subbuf.resize(dw * dh * 4, 0);
                     sub_w = dw; sub_h = dh;
                 }
-                if sm_sub_render(m.h, dw as i32, dh as i32, sm_clock(m.h), subbuf[0], subbuf.len) == 1 {
+                if sm_sub_render(m.h, dw as i32, dh as i32, sm_clock(m.h), subbuf[..]) == 1 {
                     gfx::update_texture(subtex, subbuf);
                 }
             }
