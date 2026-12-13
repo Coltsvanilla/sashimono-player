@@ -14,6 +14,7 @@ A video and music player for the Sashimono Linux distribution, written in the Go
 
 ```
 sashimono-player [ファイル ...]
+sashimono-player --help | --version
 ```
 
 ファイルが 1 つなら、同じフォルダーの動画・音楽を再生リストにして、そのファイルから始める。2 つ以上ならその順番。なければ、ファイルを選ぶ画面が出る。
@@ -60,5 +61,6 @@ H.264・HEVC・AAC などは、特許のある形式。この中の FFmpeg は�
 
 ## 状態
 
+0.2.1: `--help` と `--version` を足した。0.2.0 までは、知らない引数をファイル名とみなして、窓を開いていた。
 0.2.0: C の層(media.c)をなくして、Goose だけにした。音は SDL3 から PulseAudio(libpulse-simple)に変えた。画面なし(lavapipe)と、仮想マシン(PipeWire)での確認まで。
 0.1.0: 初版(media.c あり)。画面なし(lavapipe)と、仮想マシンでの確認まで。実機での音、マウス操作、実機の GPU、重い動画の速さは、これから確かめる。

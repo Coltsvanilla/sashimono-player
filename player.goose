@@ -6,6 +6,7 @@
 //   sashimono-player [ファイル ...]
 //     ファイルが 1 つなら、同じフォルダーの動画・音楽を再生リストにして、そのファイルから始める。
 //     2 つ以上なら、その順番の再生リストにする。なければ、ファイルを選ぶ画面が出る。
+//     --help で使い方、--version で版を出して終わる(窓は開かない)。
 //   試験用: --frames N (N フレームで終わる)、--shot 出力.png (最後の画面を保存)
 //
 // キー: Space 再生/一時停止  ← → 5 秒戻る/進む(Shift で 30 秒)  ↑ ↓ 音量  M 消音
@@ -20,6 +21,8 @@ import media;
 
 
 let FONT_PATH = "/usr/share/fonts/noto-cjk/NotoSansCJKjp-Regular.otf";
+let VERSION = "0.2.1";   // 版を出すときは、タグ(vX.Y.Z)と合わせる
+let USAGE = "使い方: sashimono-player [ファイル ...]\n  -h, --help   この使い方を出す\n  --version    版を出す\n";
 
 // 映像を四角に貼るだけの描き方。rect は (左, 上, 右, 下) を -1..1 で。
 struct Vtx { pos: float2, uv: float2 }
@@ -242,6 +245,16 @@ fn main() {
         } else if argv[ai] == "--shot" && ai + 1 < argv.len {
             shot.append(argv[ai + 1]);
             ai += 2;
+        } else if argv[ai] == "--version" {
+            print("sashimono-player ", VERSION);
+            return;
+        } else if argv[ai] == "--help" || argv[ai] == "-h" {
+            print(USAGE);
+            return;
+        } else if starts_with(argv[ai], "--") {
+            // 知らないオプションを、ファイル名とみなして窓を開かない
+            write_stderr(str("sashimono-player: 使えない引数です: ", argv[ai], "\n", USAGE));
+            exit(2);
         } else {
             files.push(path_of(argv[ai], "", ""));
             ai++;
